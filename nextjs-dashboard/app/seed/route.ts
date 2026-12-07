@@ -2,9 +2,15 @@ import bcrypt from 'bcrypt';
 import postgres from 'postgres';
 import { invoices, customers, revenue, users } from '../lib/placeholder-data';
 
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
+const sql = postgres(
+  process.env.POSTGRES_URL_NON_POOLING!,
+  {
+    ssl: 'require',
+    connect_timeout: 30,
+  }
+);
 
-async function seedUsers() {
+async function seedUsers(sql: postgres.TransactionSql) {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
   await sql`
     CREATE TABLE IF NOT EXISTS users (
@@ -29,7 +35,7 @@ async function seedUsers() {
   return insertedUsers;
 }
 
-async function seedInvoices() {
+async function seedInvoices(sql: postgres.TransactionSql) {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
 
   await sql`
@@ -55,7 +61,7 @@ async function seedInvoices() {
   return insertedInvoices;
 }
 
-async function seedCustomers() {
+async function seedCustomers(sql: postgres.TransactionSql) {
   await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`;
 
   await sql`
@@ -80,7 +86,7 @@ async function seedCustomers() {
   return insertedCustomers;
 }
 
-async function seedRevenue() {
+async function seedRevenue(sql: postgres.TransactionSql) {
   await sql`
     CREATE TABLE IF NOT EXISTS revenue (
       month VARCHAR(4) NOT NULL UNIQUE,
@@ -103,15 +109,25 @@ async function seedRevenue() {
 
 export async function GET() {
   try {
-    const result = await sql.begin((sql) => [
-      seedUsers(),
-      seedCustomers(),
-      seedInvoices(),
-      seedRevenue(),
-    ]);
+    await sql.begin(async (transaction) => {
+      await seedUsers(transaction);
+      await seedCustomers(transaction);
+      await seedInvoices(transaction);
+      await seedRevenue(transaction);
+    });
 
     return Response.json({ message: 'Database seeded successfully' });
   } catch (error) {
-    return Response.json({ error }, { status: 500 });
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String(error.code)
+        : 'SEED_FAILED';
+    const message =
+      code === 'ETIMEDOUT' || code === 'CONNECT_TIMEOUT'
+        ? 'Could not connect to the database. Check that your Neon database is available and your network allows outbound connections on port 5432.'
+        : 'Database seeding failed. Check the server logs for details.';
+
+    console.error('Database seeding failed:', error);
+    return Response.json({ error: { code, message } }, { status: 500 });
   }
 }

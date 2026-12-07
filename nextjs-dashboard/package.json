@@ -1,9 +1,9 @@
 { "packageManager": "pnpm@12.26.0",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev --turbopack",
-    "start": "next start"
+    "build": "node --network-family-autoselection-attempt-timeout=1000 node_modules/next/dist/bin/next build",
+    "dev": "node --network-family-autoselection-attempt-timeout=1000 node_modules/next/dist/bin/next dev --turbopack",
+    "start": "node --network-family-autoselection-attempt-timeout=1000 node_modules/next/dist/bin/next start"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
