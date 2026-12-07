@@ -1,3 +1,4 @@
+
 {
   "compilerOptions": {
     "target": "ES2017",
@@ -18,12 +19,9 @@
         "name": "next"
       }
     ],
-    
-   "compilerOptions": {
-  "paths": {
-    "@/*": ["./*"]
-  }
-}
+    "paths": {
+      "@/*": ["./*"]
+    }
   },
   "include": [
     "next-env.d.ts",
