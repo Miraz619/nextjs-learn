@@ -3,12 +3,11 @@ import { generateYAxis } from '@/app/lib/utils';
 import { CalendarIcon } from '@heroicons/react/24/outline';
 import { lusitana } from '@/app/ui/fonts';
 import { Revenue, } from '@/app/lib/definitions';
+import { fetchRevenue } from '@/app/lib/data';
+export default async function RevenueChart(
+) {
 
-export default function RevenueChart({
-  revenue,
-}: {
-  revenue: Revenue[];
-}) {
+  const revenue = await fetchRevenue();
   const chartHeight = 350;
 
   if (!revenue || revenue.length === 0) {
